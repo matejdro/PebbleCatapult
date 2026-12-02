@@ -1,6 +1,7 @@
 #include "window_status.h"
 #include "pebble.h"
 #include "window_action_list.h"
+#include "../../../../../../.pebble-sdk/SDKs/current/sdk-core/pebble/basalt/include/pebble_fonts.h"
 #include "layers/status_bar.h"
 #include "commons/connection/bucket_sync.h"
 
@@ -38,7 +39,6 @@ static void window_load(Window* window)
     text_layer_set_text_alignment(main_text, GTextAlignmentCenter);
     text_layer_set_text_color(main_text, GColorBlack);
     text_layer_set_background_color(main_text, GColorClear);
-    text_layer_set_font(main_text, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD));
     text_layer_set_text(main_text, status_text);
 
     GRect app_name_bounds = custom_status_bar_get_left_space(status_bar);
@@ -49,6 +49,16 @@ static void window_load(Window* window)
     text_layer_set_background_color(app_name_text, GColorClear);
     text_layer_set_font(app_name_text, fonts_get_system_font(FONT_KEY_GOTHIC_14));
     text_layer_set_text(app_name_text, "Catapult");
+
+    const PreferredContentSize content_size = preferred_content_size();
+    if (content_size == PreferredContentSizeExtraLarge)
+    {
+        text_layer_set_font(main_text, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD));
+    }
+    else
+    {
+        text_layer_set_font(main_text, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD));
+    }
 
     layer_add_child(window_layer, text_layer_get_layer(main_text));
     layer_add_child(window_layer, status_bar->layer);

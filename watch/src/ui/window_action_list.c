@@ -1,6 +1,7 @@
 #include "window_action_list.h"
 #include "pebble.h"
 #include "window_status.h"
+#include "../../../../../../.pebble-sdk/SDKs/current/sdk-core/pebble/basalt/include/pebble_fonts.h"
 #include "commons/connection/bucket_sync.h"
 #include "../connection/packets.h"
 #include "commons/bytes.h"
@@ -34,6 +35,11 @@ static ActionItem last_starting_task;
 static void load_menu(WindowActionList* window);
 static void configure_buttons(void* context);
 
+static GFont cell_font;
+static int16_t cell_size;
+static int16_t cell_vertical_padding;
+static const int16_t CELL_HORIZONTAL_PADDING = 8;
+
 static uint16_t menu_get_num_rows_callback(MenuLayer* me, uint16_t section_index, void* data)
 {
     return ((WindowActionList*)data)->current_menu_data.count;
@@ -42,15 +48,23 @@ static uint16_t menu_get_num_rows_callback(MenuLayer* me, uint16_t section_index
 // ReSharper disable once CppParameterMayBeConstPtrOrRef
 static int16_t menu_get_cell_height_callback(MenuLayer* me, MenuIndex* cell_index, void* data)
 {
-    return 40;
+    return cell_size;
 }
 
 // ReSharper disable once CppParameterMayBeConstPtrOrRef
 static void menu_draw_row_callback(GContext* ctx, const Layer* cell_layer, MenuIndex* cell_index, void* data)
 {
     const int16_t row = cell_index->row;
+    GRect box = layer_get_bounds(cell_layer);
+    const char* text = ((WindowActionList*)data)->current_menu_data.data[row].title;
 
-    menu_cell_basic_draw(ctx, cell_layer, ((WindowActionList*)data)->current_menu_data.data[row].title, NULL, NULL);
+    box.origin.x += CELL_HORIZONTAL_PADDING;
+    box.origin.y += cell_vertical_padding;
+    box.size.w -= CELL_HORIZONTAL_PADDING * 2;
+    box.size.h -= cell_vertical_padding * 2;
+
+    graphics_draw_text(ctx, text, cell_font, box, GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+    // menu_cell_basic_draw(ctx, cell_layer, ((WindowActionList*)data)->current_menu_data.data[row].title, NULL, NULL);
 }
 
 static void bucket_update_callback(BucketMetadata bucket_metadata, void* context)
@@ -70,7 +84,6 @@ static void window_load(Window* window)
     WindowActionList* window_action_list = window_get_user_data(window);
     window_action_list->current_menu_data.count = 0;
 
-
     Layer* window_layer = window_get_root_layer(window);
     const GRect screen_bounds = layer_get_bounds(window_layer);
     window_action_list->status_bar = custom_status_bar_layer_create(screen_bounds);
@@ -89,20 +102,36 @@ static void window_load(Window* window)
                              window_action_list,
                              (MenuLayerCallbacks)
     {
-        .
-        get_num_rows = menu_get_num_rows_callback,
-        .
-        draw_row = menu_draw_row_callback,
-        .
-        get_cell_height = menu_get_cell_height_callback
-    }
-    )
-    ;
+        .get_num_rows = menu_get_num_rows_callback,
+        .draw_row = menu_draw_row_callback,
+        .get_cell_height = menu_get_cell_height_callback
+    });
 
     layer_add_child(window_layer, menu_layer_get_layer(window_action_list->menu));
     layer_add_child(window_layer, window_action_list->status_bar->layer);
 
     window_set_click_config_provider_with_context(window, configure_buttons, window_action_list);
+
+    const PreferredContentSize content_size = preferred_content_size();
+
+    if (content_size == PreferredContentSizeExtraLarge)
+    {
+        cell_font = fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD);
+        cell_size = 45;
+        cell_vertical_padding = 4;
+    }
+    else if (content_size == PreferredContentSizeLarge)
+    {
+        cell_font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+        cell_size = 40;
+        cell_vertical_padding = 4;
+    }
+    else
+    {
+        cell_font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+        cell_size = 30;
+        cell_vertical_padding = 2;
+    }
 }
 
 static void window_unload(Window* window)
@@ -140,16 +169,13 @@ static void on_button_up_pressed(ClickRecognizerRef recognizer, void* context)
             menu_layer,
             (MenuIndex)
         {
-            .
-            row = last_index,
-            .
-            section = 0
+            .row = last_index,
+            .section = 0
         }
         ,
         MenuRowAlignCenter,
             true
-        )
-        ;
+        );
     }
     else
     {
@@ -157,16 +183,13 @@ static void on_button_up_pressed(ClickRecognizerRef recognizer, void* context)
             menu_layer,
             (MenuIndex)
         {
-            .
-            row = index.row - 1,
-            .
-            section = 0
+            .row = index.row - 1,
+            .section = 0
         }
         ,
         MenuRowAlignCenter,
             true
-        )
-        ;
+        );
     }
 }
 
@@ -183,33 +206,23 @@ static void on_button_down_pressed(ClickRecognizerRef recognizer, void* context)
             menu_layer,
             (MenuIndex)
         {
-            .
-            row = 0,
-            .
-            section = 0
-        }
-        ,
-        MenuRowAlignCenter,
+            .row = 0,
+            .section = 0
+        },
+            MenuRowAlignCenter,
             true
-        )
-        ;
+        );
     }
     else
     {
-        menu_layer_set_selected_index(
-            menu_layer,
-            (MenuIndex)
-        {
-            .
-            row = index.row + 1,
-            .
-            section = 0
-        }
-        ,
-        MenuRowAlignCenter,
-            true
-        )
-        ;
+        menu_layer_set_selected_index(menu_layer, (MenuIndex)
+                                      {
+                                          .row = index.row + 1,
+                                          .section = 0
+                                      },
+                                      MenuRowAlignCenter,
+                                      true
+        );
     }
 }
 
@@ -306,17 +319,11 @@ void window_action_list_show(uint8_t directory_id)
 
     window_set_window_handlers(window, (WindowHandlers)
     {
-        .
-        load = window_load,
-        .
-        unload = window_unload,
-        .
-        appear = window_show,
-        .
-        disappear = window_hide
-    }
-    )
-    ;
+        .load = window_load,
+        .unload = window_unload,
+        .appear = window_show,
+        .disappear = window_hide
+    });
     const bool animated = true;
     window_stack_push(window, animated);
 }
