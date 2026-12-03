@@ -1,7 +1,6 @@
 #include "window_action_list.h"
 #include "pebble.h"
 #include "window_status.h"
-#include "../../../../../../.pebble-sdk/SDKs/current/sdk-core/pebble/basalt/include/pebble_fonts.h"
 #include "commons/connection/bucket_sync.h"
 #include "../connection/packets.h"
 #include "commons/bytes.h"
