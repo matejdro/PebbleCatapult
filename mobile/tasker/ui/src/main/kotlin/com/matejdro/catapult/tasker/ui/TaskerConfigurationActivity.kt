@@ -77,10 +77,16 @@ abstract class TaskerConfigurationActivity : ComponentActivity() {
       setResult(Activity.RESULT_CANCELED)
    }
 
-   fun saveConfiguration(bundle: Bundle, message: String) {
+   fun saveConfiguration(bundle: Bundle, message: String, relevantVariables: Array<String>? = null) {
       val intent = Intent().apply {
          putExtra(TaskerPluginConstants.EXTRA_STRING_BLURB, message)
          putExtra(TaskerPluginConstants.EXTRA_BUNDLE, bundle)
+         relevantVariables?.let { variable ->
+            putExtra(
+               TaskerPluginConstants.RELEVANT_VARIABLES,
+               variable
+            )
+         }
       }
 
       setResult(RESULT_OK, intent)

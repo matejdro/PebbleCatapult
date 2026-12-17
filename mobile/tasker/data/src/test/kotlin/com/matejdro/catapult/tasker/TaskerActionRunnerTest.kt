@@ -3,12 +3,14 @@ package com.matejdro.catapult.tasker
 import android.os.Bundle
 import com.matejdro.catapult.actionlist.api.CatapultAction
 import com.matejdro.catapult.actionlist.test.FakeCatapultActionRepository
+import com.matejdro.catapult.bluetooth.FakeListSender
 import com.matejdro.catapult.bluetooth.FakePebbleInfoRetriever
 import com.matejdro.catapult.bluetooth.FakeWatchappOpenController
 import com.matejdro.catapult.bluetooth.api.WATCHAPP_UUID
 import com.matejdro.pebble.bluetooth.common.test.FakePebbleSender
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.throwable.shouldHaveMessage
 import io.rebble.pebblekit2.common.model.TimelineLayout
@@ -16,7 +18,9 @@ import io.rebble.pebblekit2.common.model.TimelineLayoutType
 import io.rebble.pebblekit2.common.model.TimelinePin
 import io.rebble.pebblekit2.common.model.WatchIdentifier
 import io.rebble.pebblekit2.model.Watchapp
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -35,12 +39,16 @@ class TaskerActionRunnerTest {
    private val pebbleSender = FakePebbleSender(scope.virtualTimeProvider())
    private val pebbleInfoRetriever = FakePebbleInfoRetriever()
    private val openController = FakeWatchappOpenController()
+
+   private val listSender = FakeListSender()
+
    private val runner = TaskerActionRunner(
       repo,
       pebbleSender,
       pebbleInfoRetriever,
       openController,
-      scope.virtualTimeProvider()
+      scope.virtualTimeProvider(),
+      listSender,
    )
 
    @Test
@@ -223,5 +231,43 @@ class TaskerActionRunnerTest {
       runCurrent()
 
       pebbleSender.deletedPins.shouldContainExactly("10")
+   }
+
+   @Test
+   fun `Open list`() = scope.runTest {
+      backgroundScope.launch {
+         runner.run(
+            Bundle().apply {
+               putString(BundleKeys.ACTION, "SELECT_ITEM_FROM_LIST")
+               putString(BundleKeys.LIST_LABELS, "First\nSecond\nThird")
+               putString(BundleKeys.LIST_KEYS, "A\nB\nC")
+            }
+         )
+      }
+      runCurrent()
+
+      listSender.consumeActiveList().shouldNotBeNull().entries shouldBe listOf("First", "Second", "Third")
+      pebbleSender.startedApps.shouldContainExactly(
+         FakePebbleSender.AppLifecycleEvent(WATCHAPP_UUID, null)
+      )
+   }
+
+   @Test
+   fun `Return result tasker variable when user selects something from the list`() = scope.runTest {
+      val resultAsync = async {
+         runner.run(
+            Bundle().apply {
+               putString(BundleKeys.ACTION, "SELECT_ITEM_FROM_LIST")
+               putString(BundleKeys.LIST_LABELS, "First\nSecond\nThird")
+               putString(BundleKeys.LIST_KEYS, "A\nB\nC")
+            }
+         )
+      }
+      runCurrent()
+
+      listSender.consumeActiveList().shouldNotBeNull().resultDeferred.complete(1)
+      runCurrent()
+
+      resultAsync.getCompleted() shouldBe mapOf("%result" to "B")
    }
 }

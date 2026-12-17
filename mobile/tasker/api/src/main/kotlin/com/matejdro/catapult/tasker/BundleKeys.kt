@@ -12,6 +12,9 @@ object BundleKeys {
    const val START_TIME = "START_TIME"
    const val DURATION = "DURATION"
    const val ICON = "ICON"
+   const val LIST_LABELS = "LABELS"
+   const val LIST_KEYS = "KEYS"
 
    const val ONLY_ON_WATCHFACE = "ONLY_ON_WATCHFACE"
+   const val VARIABLE_RESULT = "%result"
 }

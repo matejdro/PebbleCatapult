@@ -31,4 +31,10 @@
     <string name="pin_icon">Icon</string>
     <string name="pin_icon_description">Icon of the pin, such as \'TIMELINE_CALENDAR\'. Can be left blank.</string>
     <string name="delete_timeline_pin">Delete Timeline pin</string>
+    <string name="select_an_entry_from_the_list">Select an entry from the list</string>
+    <string name="labels">Labels</string>
+    <string name="labels_description">List of labels to display on the watch, every label in its own line. Can contain tasker %VARIABLES.</string>
+    <string name="keys_description">List of keys corresponding to the above labels. Resulting %result variable will contain one of those keys. Can contain tasker %VARIABLES.</string>
+    <string name="keys">Keys</string>
+    <string name="selected_key">Selected key</string>
 </resources>

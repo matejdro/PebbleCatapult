@@ -225,7 +225,7 @@ static void on_button_down_pressed(ClickRecognizerRef recognizer, void* context)
     }
 }
 
-static void on_task_starting_result(bool success)
+static void on_selection_result(bool success)
 {
     if (success)
     {
@@ -289,7 +289,7 @@ static void on_button_select_pressed(ClickRecognizerRef recognizer, void* contex
     else
     {
         last_starting_task = *selected_item;
-        bluetooth_register_sending_finish(on_task_starting_result);
+        bluetooth_register_sending_finish(on_selection_result);
         if ((selected_item->flags & 0x01) != 0)
         {
             trigger_voice_parameter(context);

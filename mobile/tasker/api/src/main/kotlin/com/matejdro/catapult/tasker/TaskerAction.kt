@@ -5,4 +5,5 @@ enum class TaskerAction {
    SYNC_NOW,
    CREATE_PIN,
    DELETE_PIN,
+   SELECT_ITEM_FROM_LIST,
 }

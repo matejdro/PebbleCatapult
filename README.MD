@@ -38,6 +38,9 @@ You can input text into tasks via watch's microphone
 #### Timeline pin creation
 "Launch" timeline pins from Tasker onto the watch
 
+#### Select from list action
+Tasker action that displays a list of texts on the watch. Selection gets forwarded back to the Tasker.
+
 # Usage
 
 ## On the phone

@@ -52,6 +52,13 @@ Optionally sent to the watch after packets 1 or 2. Can be repeated until data fo
     * Bucket size in bytes (uint8)
     * Bucket data (bytes)
 
+### Display list (packet 5)
+
+Display a list of items, followed by the packet 6 if user selects any
+
+* `1` - Data
+  * Number of strings (uint8)
+  * Null-separated list of strings
 
 ## Watch -> Phone
 
@@ -71,6 +78,12 @@ Sent from the watch when the app is opened.
 * `1` - ID of the action to trigger (uint16)
 * `2` - Text of the action to trigger (cstring)
 * `3` - Argument to the action, usually user's voice (cstring) 
+
+### Select an item from the dynamic list (packet 6)
+
+Sent after user selects an item from the list that was provided by the packet 5
+
+* `1` - Index of the selected item (uint8)
 
 # Buckets
 

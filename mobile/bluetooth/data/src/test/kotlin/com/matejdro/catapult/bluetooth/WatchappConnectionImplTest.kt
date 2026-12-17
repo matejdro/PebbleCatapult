@@ -6,6 +6,7 @@ import com.matejdro.bucketsync.background.FakeBackgroundSyncNotifier
 import com.matejdro.catapult.actionlist.api.CatapultAction
 import com.matejdro.catapult.actionlist.test.FakeCatapultActionRepository
 import com.matejdro.catapult.bluetooth.api.WATCHAPP_UUID
+import com.matejdro.catapult.bluetooth.modules.FakeWatchappConnectionModule
 import com.matejdro.catapult.tasker.FakeTaskerTaskStarter
 import com.matejdro.pebble.bluetooth.common.PacketQueue
 import com.matejdro.pebble.bluetooth.common.test.FakePebbleSender
@@ -13,6 +14,7 @@ import com.matejdro.pebble.bluetooth.common.test.sentData
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.rebble.pebblekit2.common.model.PebbleDictionaryItem
 import io.rebble.pebblekit2.common.model.ReceiveResult
@@ -38,6 +40,8 @@ class WatchappConnectionImplTest {
 
    private val packetQueue = PacketQueue(sender, watch, WATCHAPP_UUID)
 
+   private val fakeModule = FakeWatchappConnectionModule()
+
    private val bucketSyncWatchLoop = BucketSyncWatchLoopImpl(
       scope.backgroundScope,
       packetQueue,
@@ -52,7 +56,8 @@ class WatchappConnectionImplTest {
       taskerTaskStarter,
       watchappOpenController,
       packetQueue,
-      bucketSyncWatchLoop
+      bucketSyncWatchLoop,
+      setOf(fakeModule),
    )
 
    @Test
@@ -275,6 +280,38 @@ class WatchappConnectionImplTest {
 
       result shouldBe ReceiveResult.Ack
       taskerTaskStarter.startedTasks.shouldContainExactly("Tasker A" to "Param")
+   }
+
+   @Test
+   fun `Do not trigger any module callbacks at startup`() = scope.runTest {
+      runCurrent()
+
+      fakeModule.watchConnectedCalled shouldBe false
+      fakeModule.packetReceived shouldBe null
+   }
+
+   @Test
+   fun `Trigger watch connected on the modules when receiving watch hello`() = scope.runTest {
+      receiveStandardHelloPacket()
+      runCurrent()
+
+      fakeModule.watchConnectedCalled shouldBe true
+      fakeModule.packetReceived shouldBe null
+   }
+
+   @Test
+   fun `Forward unknown packets to modules`() = scope.runTest {
+      fakeModule.nextModuleReceivedReturn = ReceiveResult.Ack
+
+      val result = connection.onPacketReceived(
+         mapOf(
+            0u to PebbleDictionaryItem.UInt32(255u),
+         )
+      )
+      runCurrent()
+
+      result shouldBe ReceiveResult.Ack
+      fakeModule.packetReceived.shouldNotBeNull() shouldBe mapOf(0u to PebbleDictionaryItem.UInt32(255u))
    }
 
    private suspend fun receiveStandardHelloPacket(

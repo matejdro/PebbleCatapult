@@ -15,6 +15,7 @@ dependencies {
    implementation(libs.dispatch)
    implementation(libs.kotlinova.core)
    implementation(libs.kotlin.coroutines)
+   implementation(libs.pebblekit)
    implementation(libs.logcat)
    implementation(libs.okio)
 

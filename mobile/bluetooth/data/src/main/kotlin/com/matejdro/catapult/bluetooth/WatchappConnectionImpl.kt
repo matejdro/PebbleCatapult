@@ -2,6 +2,7 @@ package com.matejdro.catapult.bluetooth
 
 import com.matejdro.bucketsync.BucketSyncWatchLoop
 import com.matejdro.catapult.actionlist.api.CatapultActionRepository
+import com.matejdro.catapult.bluetooth.modules.WatchappConnectionModule
 import com.matejdro.catapult.common.flow.firstData
 import com.matejdro.catapult.tasker.TaskerTaskStarter
 import com.matejdro.pebble.bluetooth.common.PacketQueue
@@ -33,6 +34,7 @@ class WatchappConnectionImpl(
    private val watchappOpenController: WatchappOpenController,
    private val packetQueue: PacketQueue,
    private val bucketSyncWatchLoop: BucketSyncWatchLoop,
+   private val modules: Set<WatchappConnectionModule>,
 ) : WatchAppConnection {
    private var watchBufferSize: Int = 0
 
@@ -56,6 +58,10 @@ class WatchappConnectionImpl(
          }
 
          else -> {
+            for (module in modules) {
+               module.onPacketReceived(data)?.let { return it }
+            }
+
             logcat { "Unknown packet ID. Nacking..." }
             ReceiveResult.Nack
          }
@@ -95,6 +101,8 @@ class WatchappConnectionImpl(
          watchBufferSize,
          activeBuckets,
       )
+
+      modules.forEach { it.onWatchConnected(watchBufferSize) }
 
       return ReceiveResult.Ack
    }

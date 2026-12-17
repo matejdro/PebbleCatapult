@@ -4,12 +4,13 @@
 #include <pebble.h>
 
 #include "../ui/window_status.h"
+#include "ui/window_selection_list.h"
 
 static void receive_phone_welcome(const DictionaryIterator* iterator);
 static void receive_sync_restart(const DictionaryIterator* iterator);
 static void receive_sync_next_packet(const DictionaryIterator* iterator);
 static void receive_watch_packet(const DictionaryIterator* received);
-
+static void receive_selection_list_packet(const DictionaryIterator* iterator);
 static uint8_t active_buckets_holder[MAX_BUCKETS];
 
 void packets_init()
@@ -50,6 +51,15 @@ void send_trigger_action(const uint16_t id, const char* name, const char* parame
     bluetooth_app_message_outbox_send();
 }
 
+void send_list_item_selected(const uint16_t index)
+{
+    DictionaryIterator* iterator;
+    app_message_outbox_begin(&iterator);
+    dict_write_uint8(iterator, 0, 6);
+    dict_write_uint16(iterator, 1, index);
+    bluetooth_app_message_outbox_send();
+}
+
 static void receive_watch_packet(const DictionaryIterator* received)
 {
     const uint8_t packet_id = dict_find(received, 0)->value->uint8;
@@ -64,6 +74,9 @@ static void receive_watch_packet(const DictionaryIterator* received)
         break;
     case 3:
         receive_sync_next_packet(received);
+        break;
+    case 5:
+        receive_selection_list_packet(received);
         break;
     default:
         break;
@@ -111,4 +124,9 @@ void receive_sync_next_packet(const DictionaryIterator* iterator)
     Tuple* dict_entry = dict_find(iterator, 1);
 
     bucket_sync_on_next_packet_received(dict_entry->value->data, dict_entry->length);
+}
+
+void receive_selection_list_packet(const DictionaryIterator* iterator)
+{
+    window_selection_list_show(iterator);
 }

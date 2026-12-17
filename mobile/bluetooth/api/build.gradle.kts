@@ -4,8 +4,9 @@ plugins {
 }
 
 dependencies {
+   api(libs.kotlin.coroutines)
+
    testFixturesApi(projects.bluetooth.api)
    testFixturesApi(projects.bucketsync.api)
    testFixturesApi(libs.pebblekit.api)
-   testFixturesImplementation(libs.kotlin.coroutines)
 }

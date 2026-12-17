@@ -56,14 +56,18 @@ class TaskerActionService : Service() {
 
       coroutineScope.launch {
          try {
-            taskerRunner.run(intent.extras ?: Bundle())
+            val resultingVariables = taskerRunner.run(intent.extras ?: Bundle())
             logcat { "Run finished" }
 
             TaskerPlugin.Setting.signalFinish(
                this@TaskerActionService,
                intent,
                TaskerPluginConstants.RESULT_CODE_OK,
-               Bundle()
+               Bundle().apply {
+                  for ((key, value) in resultingVariables) {
+                     putString(key, value)
+                  }
+               }
             )
          } catch (e: CancellationException) {
             TaskerPlugin.Setting.signalFinish(

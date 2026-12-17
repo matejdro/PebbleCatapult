@@ -14,7 +14,7 @@ object TaskerPluginConstants {
    const val EXTRA_BUNDLE = "com.twofortyfouram.locale.intent.extra.BUNDLE"
    const val EXTRA_ACTIVITY = "com.twofortyfouram.locale.intent.extra.ACTIVITY"
    const val VARIABLE_REPLACE_KEYS = "net.dinglisch.android.tasker.extras.VARIABLE_REPLACE_KEYS"
-   const val VARIABLES = "net.dinglisch.android.tasker.extras.VARIABLES"
+   const val RELEVANT_VARIABLES = "net.dinglisch.android.tasker.RELEVANT_VARIABLES"
    const val EXTRA_ACTION_INPUT_CLASS = "net.dinglisch.android.tasker.extras.ACTION_INPUT_CLASS"
    const val EXTRA_ACTION_RUNNER_CLASS = "net.dinglisch.android.tasker.extras.ACTION_RUNNER_CLASS"
    const val EXTRA_CONDITION_UPDATE_CLASS = "net.dinglisch.android.tasker.extras.CONDITION_UPDATE_CLASS"

@@ -2,6 +2,7 @@ package com.matejdro.catapult.tasker
 
 import android.os.Bundle
 import com.matejdro.catapult.actionlist.api.CatapultActionRepository
+import com.matejdro.catapult.bluetooth.ListSender
 import com.matejdro.catapult.bluetooth.WatchappOpenController
 import com.matejdro.catapult.bluetooth.api.WATCHAPP_UUID
 import dev.zacsweers.metro.Inject
@@ -13,6 +14,7 @@ import io.rebble.pebblekit2.common.model.TimelineLayoutType
 import io.rebble.pebblekit2.common.model.TimelinePin
 import io.rebble.pebblekit2.common.model.TimelineResult
 import io.rebble.pebblekit2.model.Watchapp
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import logcat.logcat
 import si.inova.kotlinova.core.exceptions.UnknownCauseException
@@ -30,17 +32,39 @@ class TaskerActionRunner(
    private val pebbleInfoRetriever: PebbleInfoRetriever,
    private val openController: WatchappOpenController,
    private val timeProvider: TimeProvider,
+   private val listSender: ListSender,
 ) {
-   suspend fun run(bundle: Bundle) {
+   /**
+    * @return a map of tasker variables to set
+    */
+   suspend fun run(bundle: Bundle): Map<String, String> {
       val actionName = bundle.getString(BundleKeys.ACTION) ?: error("Missing action from bundle")
       val action = enumValueOf<TaskerAction>(actionName)
 
-      when (action) {
-         TaskerAction.TOGGLE_ACTIONS -> runToggleAction(bundle)
+      return when (action) {
+         TaskerAction.TOGGLE_ACTIONS -> {
+            runToggleAction(bundle)
+            emptyMap()
+         }
 
-         TaskerAction.SYNC_NOW -> runSyncAction(bundle)
-         TaskerAction.CREATE_PIN -> runCreatePin(bundle)
-         TaskerAction.DELETE_PIN -> runDeletePin(bundle)
+         TaskerAction.SYNC_NOW -> {
+            runSyncAction(bundle)
+            emptyMap()
+         }
+
+         TaskerAction.CREATE_PIN -> {
+            runCreatePin(bundle)
+            emptyMap()
+         }
+
+         TaskerAction.DELETE_PIN -> {
+            runDeletePin(bundle)
+            emptyMap()
+         }
+
+         TaskerAction.SELECT_ITEM_FROM_LIST -> {
+            runSelectFromList(bundle)
+         }
       }
    }
 
@@ -195,5 +219,21 @@ class TaskerActionRunner(
             // Success! Nothing to do
          }
       }
+   }
+
+   private suspend fun runSelectFromList(bundle: Bundle): Map<String, String> {
+      val labels = bundle.getString(BundleKeys.LIST_LABELS).orEmpty().split("\n")
+      val keys = bundle.getString(BundleKeys.LIST_KEYS).orEmpty().split("\n")
+
+      val resultDeferred = CompletableDeferred<Int>()
+      listSender.setActiveList(ListSender.ActiveList(labels.toList(), resultDeferred))
+
+      sender.startAppOnTheWatch(WATCHAPP_UUID)
+
+      val selectedIndex = resultDeferred.await()
+      val targetKey = keys.elementAtOrNull(selectedIndex)
+         ?: throw TaskerInvalidInputException("User selected $selectedIndex-th element but there is no $selectedIndex-th key")
+
+      return mapOf(BundleKeys.VARIABLE_RESULT to targetKey)
    }
 }
