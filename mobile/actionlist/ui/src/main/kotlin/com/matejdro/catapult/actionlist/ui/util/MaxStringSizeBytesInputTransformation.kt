@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.StandardCharsets
 
-class MaxStringSizeBytesInputTransformation(private val maxBytes: Int) : InputTransformation {
+class MaxStringSizeBytesInputTransformation(maxBytes: Int) : InputTransformation {
    private val buffer = ByteBuffer.allocate(maxBytes)
 
    private val utf8Encoder = StandardCharsets.UTF_8.newEncoder()

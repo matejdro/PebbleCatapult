@@ -423,6 +423,7 @@ private fun EditDialog(
 }
 
 @Composable
+@Suppress("LongParameterList/Compose") // It's a dialog, reusable function. This should be fine.
 private fun ActionEntryDialog(
    title: String,
    initialText: String,
